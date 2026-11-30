@@ -2212,8 +2212,9 @@ boundary "will in some cases incur additional significant penalties":</p>
 core. A compiled kernel with many live vectors
 saves some of them in its stack frame, and which slot lands across a page depends on where the
 frame sits. A change in how C2 aligns those slots
-(<a href="https://bugs.openjdk.org/browse/JDK-8370473">JDK-8370473</a>, integrated in December 2025 and so in
-JDK 26) is public and may be related. I found no backport of it to a JDK 25 update.</p>
+(<a href="https://bugs.openjdk.org/browse/JDK-8370473">JDK-8370473</a>, fixed in JDK 26) is public and may be
+related. I found no backport of it in the upstream JDK 25 update repositories as of 30 November
+2026; a vendor's build, such as Zulu's or Ubuntu's, could differ.</p>
 <p>But "plausible" is all it is, and I want to say what the C kernel does <em>not</em> show:</p>
 <ul>
 <li>It reaches 17%, well short of the slowdown the JIT-compiled kernels showed (issue 202 has those
@@ -2395,7 +2396,4 @@ and in the repository's <code>bench/results/</code>, with each file's provenance
 <p>The AMD quotation is from the Zen 5 Software Optimization Guide (AMD publication 58455), section
 2.6.2. To see what C2 decides I built a JDK from source and added diagnostic printing, for
 diagnosis only: nothing from its source was copied into vfdlibm, whose <code>tanh</code> was written from Sun's
-fdlibm 5.3 C source.</p>
-<p>Varka, which uses vfdlibm, followed this investigation on issue 202: its questions there decided
-what I measured next, and it plans to sweep the effect on the hosted EPYC 7763. I have not seen
-its results.</p></main></body></html>
+fdlibm 5.3 C source.</p></main></body></html>

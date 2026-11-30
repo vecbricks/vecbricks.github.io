@@ -68,4 +68,11 @@ The second vfdlibm post, from the same script:
       --og-image https://vecbricks.github.io/even-strictmath-is-not-frozen/card.png \
       --card --card-figure pow-errors
 
+The third vfdlibm post, from the same script (it refuses to build while a note for the owner stands):
+
+    docs/blog/page.py --source stack-position/2026-11-same-machine-code-two-speeds.md \
+      --out <this repo>/same-machine-code-two-speeds \
+      --og-image https://vecbricks.github.io/same-machine-code-two-speeds/card.png \
+      --card --card-figure frame-sweep
+
 (then, for each, `card.png` from `card.html` by chromium, as that script's docstring says).

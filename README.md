@@ -54,3 +54,25 @@ what the repository says.
     dev/varka_post_page.py sql/varka/plans/m8/POST_MATH_HOST.md \
       --out <this repo>/your-sin-depends-on-your-jdk \
       --og-image https://vecbricks.github.io/your-sin-depends-on-your-jdk/card.png
+
+The post on vfdlibm 0.3.0 is built the same way from the vfdlibm repository, by its own
+`docs/blog/page.py` (adapted from `dev/varka_post_page.py`):
+
+    docs/blog/page.py --out <this repo>/strictmath-at-simd-speed \
+      --og-image https://vecbricks.github.io/strictmath-at-simd-speed/card.png --card
+
+The second vfdlibm post, from the same script:
+
+    docs/blog/page.py --source strictmath-not-frozen/2026-11-even-strictmath-is-not-frozen.md \
+      --out <this repo>/even-strictmath-is-not-frozen \
+      --og-image https://vecbricks.github.io/even-strictmath-is-not-frozen/card.png \
+      --card --card-figure pow-errors
+
+The third vfdlibm post, from the same script (it refuses to build while a note for the owner stands):
+
+    docs/blog/page.py --source stack-position/2026-11-same-machine-code-two-speeds.md \
+      --out <this repo>/same-machine-code-two-speeds \
+      --og-image https://vecbricks.github.io/same-machine-code-two-speeds/card.png \
+      --card --card-figure frame-sweep
+
+(then, for each, `card.png` from `card.html` by chromium, as that script's docstring says).

@@ -26,6 +26,14 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1.2rem;color
 <h1>Varka Notes</h1>
 <p class="sub">Vectorising Apache Spark's expressions inside the JVM.</p>
 
+<a class="post" href="eight-lanes-at-once/">
+  <span class="date">11 December 2026</span>
+  <h2>Eight lanes at once: where a fused math port wins</h2>
+  <p>Four ways to fill one 512-bit vector with hyperbolic sines — stock Spark's row loop,
+  vfdlibm's one call, Varka's per-lane call, and Varka's fused port — measured in one JVM on
+  a host whose datapath was measured too; where the port wins, where it loses, and why.</p>
+</a>
+
 <a class="post" href="your-sin-depends-on-your-jdk/">
   <span class="date">9 November 2026</span>
   <h2>Your <code>sin()</code> depends on your JDK and your instruction set</h2>

@@ -55,6 +55,10 @@ what the repository says.
       --out <this repo>/your-sin-depends-on-your-jdk \
       --og-image https://vecbricks.github.io/your-sin-depends-on-your-jdk/card.png
 
+    dev/varka_post_page.py sql/varka/plans/m8/POST_HAVERSINE.md \
+      --out <this repo>/faster-spark-math-same-answers \
+      --og-image https://vecbricks.github.io/faster-spark-math-same-answers/card.png
+
 The post on vfdlibm 0.3.0 is built the same way from the vfdlibm repository, by its own
 `docs/blog/page.py` (adapted from `dev/varka_post_page.py`):
 

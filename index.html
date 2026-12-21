@@ -26,6 +26,15 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1.2rem;color
 <h1>Varka Notes</h1>
 <p class="sub">Vectorising Apache Spark's expressions inside the JVM.</p>
 
+<a class="post" href="faster-spark-math-same-answers/">
+  <span class="date">21 December 2026</span>
+  <h2>Faster Spark math with the same answers: why our SIMD code lost first</h2>
+  <p>The great-circle distance between two points, compiled into SIMD code that works on several
+  rows at once, first ran slower than Spark's plain Java. Two changes in how it calls
+  <code>Math.sin</code> and its relatives made it about 1.9 times as fast on an AVX-512 server, and
+  an exact vector <code>sin</code> and <code>cos</code> took it to 2.2, with Spark's bits on every row.</p>
+</a>
+
 <a class="post" href="eight-lanes-at-once/">
   <span class="date">11 December 2026</span>
   <h2>Eight lanes at once: where a fused math port wins</h2>

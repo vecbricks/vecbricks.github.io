@@ -55,6 +55,10 @@ what the repository says.
       --out <this repo>/your-sin-depends-on-your-jdk \
       --og-image https://vecbricks.github.io/your-sin-depends-on-your-jdk/card.png
 
+    dev/varka_post_page.py sql/varka/plans/m8/POST_AVX512.md \
+      --out <this repo>/eight-lanes-at-once \
+      --og-image https://vecbricks.github.io/eight-lanes-at-once/card.png
+
     dev/varka_post_page.py sql/varka/plans/m8/POST_HAVERSINE.md \
       --out <this repo>/faster-spark-math-same-answers \
       --og-image https://vecbricks.github.io/faster-spark-math-same-answers/card.png

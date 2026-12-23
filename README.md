@@ -59,6 +59,10 @@ what the repository says.
       --out <this repo>/faster-spark-math-same-answers \
       --og-image https://vecbricks.github.io/faster-spark-math-same-answers/card.png
 
+    dev/varka_post_page.py sql/varka/plans/m8/POST_EVERY_NUMBER.md \
+      --out <this repo>/one-engine-every-number \
+      --og-image https://vecbricks.github.io/one-engine-every-number/card.png
+
 The post on vfdlibm 0.3.0 is built the same way from the vfdlibm repository, by its own
 `docs/blog/page.py` (adapted from `dev/varka_post_page.py`):
 

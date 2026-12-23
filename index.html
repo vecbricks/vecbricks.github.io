@@ -26,6 +26,16 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1.2rem;color
 <h1>Varka Notes</h1>
 <p class="sub">Vectorising Apache Spark's expressions inside the JVM.</p>
 
+<a class="post" href="one-engine-every-number/">
+  <span class="date">23 December 2026</span>
+  <h2>One engine, every number</h2>
+  <p>Varka now compiles Spark's scalar expressions over thirteen numeric and temporal types, from
+  <code>TINYINT</code> to 38-digit <code>DECIMAL</code> and timestamps, and answers 696 of 877
+  (function, type) pairs exactly as Spark does. A pi-estimating count runs 8.8 times as fast as
+  stock Spark 4.3.0, with the same row count, and every cast between the types is tried, proved
+  or fuzzed. The rest stays with Spark, each case with a written reason.</p>
+</a>
+
 <a class="post" href="faster-spark-math-same-answers/">
   <span class="date">21 December 2026</span>
   <h2>Faster Spark math with the same answers: why our SIMD code lost first</h2>

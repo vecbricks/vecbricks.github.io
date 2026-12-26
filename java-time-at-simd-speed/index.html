@@ -262,7 +262,7 @@ main{overflow-wrap:break-word}
 <p><strong>In short.</strong> Spark answers many questions about a timestamp by calling <code>java.time</code> once for each
 row. <a href="https://github.com/vecbricks/vechrono">vechrono</a> is <code>java.time</code> for arrays: the same names,
 the same answers to the nanosecond, and a whole vector of values at a time. Converting timestamps to
-local time takes 0.4 ns a value on a CPU with 512-bit vectors, 25 times less than the best plain
+local time takes 0.4 ns a value on a CPU with 512-bit vectors, 24 times less than the best plain
 loop.</p>
 <h2>What hour(ts) costs</h2>
 <p>Take a query that everybody has written:</p>
@@ -402,7 +402,7 @@ nor <code>ofEpochSecond</code>.</p>
 <p><strong>Speed.</strong> On an array of 4096 timestamps from one year:</p>
 <figure class="fig"><svg role="img" aria-label="From an instant to local time: java.time takes 40 ns a value, the best plain loop 10 ns, vechrono 0.4 ns." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 392" >
   <title id="t-speed">From an instant to local time</title>
-  <desc id="d-speed">java.time, over objects: 40 ns; the best plain loop, over longs: 10 ns; vechrono: 0.41 ns.</desc>
+  <desc id="d-speed">java.time, over objects: 40 ns; the best plain loop, over longs: 10 ns; vechrono: 0.42 ns.</desc>
   <defs><marker id="arrow-speed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
   <rect x="1" y="1" width="558" height="390" rx="16" fill="#fbfbfa" stroke="#d6d6d6" stroke-width="2"/>
   <text x="24.0" y="46.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="24" font-weight="700" fill="#1d1d1f" text-anchor="start">From an instant to local time</text>
@@ -412,11 +412,11 @@ nor <code>ofEpochSecond</code>.</p>
   <rect x="24.0" y="144.0" width="422.0" height="24.0" rx="4" fill="#e08a2e" stroke="#e08a2e" stroke-width="0"/>
   <text x="456.0" y="162.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">40 ns</text>
   <text x="24.0" y="202.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">the best plain loop, over longs</text>
-  <rect x="24.0" y="214.0" width="109.9" height="24.0" rx="4" fill="#5a5a5a" stroke="#5a5a5a" stroke-width="0"/>
-  <text x="143.9" y="232.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">10 ns</text>
+  <rect x="24.0" y="214.0" width="109.8" height="24.0" rx="4" fill="#5a5a5a" stroke="#5a5a5a" stroke-width="0"/>
+  <text x="143.8" y="232.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">10 ns</text>
   <text x="24.0" y="272.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">vechrono</text>
-  <rect x="24.0" y="284.0" width="4.4" height="24.0" rx="2.192152511599758" fill="#4a7fd0" stroke="#4a7fd0" stroke-width="0"/>
-  <text x="38.4" y="302.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">0.41 ns</text>
+  <rect x="24.0" y="284.0" width="4.5" height="24.0" rx="2.2414844685275033" fill="#4a7fd0" stroke="#4a7fd0" stroke-width="0"/>
+  <text x="38.5" y="302.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">0.42 ns</text>
   <text x="24.0" y="346.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="400" fill="#5a5a5a" text-anchor="start">America/New_York, one thread, AMD EPYC 9V74 80-Core</text>
   <text x="24.0" y="366.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="400" fill="#5a5a5a" text-anchor="start">Processor.</text>
 </svg>
@@ -439,14 +439,16 @@ and reading the data may cost more. Beyond that:</p>
 <ul>
 <li><strong>Short arrays</strong> gain less, since each call has some work to do first: 4.6 times at 64 values.</li>
 <li><strong>Timestamps spread over many years</strong> gain less, since the clocks change twice in most of them.
-  Over ten years, the way to local time is still 6.5 times faster than the best plain loop. The
+  Over ten years, the way to local time is still 6 times faster than the best plain loop. The
   way back is about 1.8 times faster than <code>java.time</code> there, and a good plain loop is a
   little faster than vechrono.</li>
 <li><strong>A date far away</strong>, such as 9999-12-31 for "no date", can undo the gain. If an array holds one
   outside 1900 to 2100 beside your usual dates, vechrono searches for each row too. Then it is a
-  little slower than the plain loop, and a third slower on an older CPU, an EPYC 7763.</li>
-<li><strong>Older or smaller CPUs</strong> have narrower vectors. With two longs in a vector it is 10 times. I
+  little slower than the plain loop, and 1.6 times slower on an older CPU, an EPYC 7763.</li>
+<li><strong>Older or smaller CPUs</strong> have narrower vectors. With two longs in a vector it is 13 times. I
   measured that on the same CPU, limited to 128-bit vectors, so a real smaller CPU may differ.</li>
+<li><strong>JVM starts differ.</strong> The three times in the figure are medians over 12 to 22 starts. In 7 of 22, vechrono
+  took 0.55 to 1.03 ns instead of about 0.42. The comparisons in this list rest on fewer starts.</li>
 <li><strong>Not all of <code>java.time</code> is there.</strong> 0.1.0 has instants, local and zoned date-times, the
   conversions between them, and adding seconds and nanoseconds. <strong>It has no <code>getHour</code> yet.</strong> So it
   does the first part of <code>hour(ts)</code>, finding the local time, and leaves the last step to you.

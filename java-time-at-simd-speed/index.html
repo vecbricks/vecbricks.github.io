@@ -1,0 +1,479 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>java.time at SIMD speed: the same answers, a whole vector at a time</title><meta name="description" content="Spark answers many questions about a timestamp by calling java.time once for each row. vechrono is java.time for arrays: the same names, the same answers to the nanosecond, and a whole vector of values at a time."><meta property="og:type" content="article"><meta property="og:title" content="java.time at SIMD speed: the same answers, a whole vector at a time"><meta property="og:description" content="Spark answers many questions about a timestamp by calling java.time once for each row. vechrono is java.time for arrays: the same names, the same answers to the nanosecond, and a whole vector of values at a time."><meta property="og:image" content="https://vecbricks.github.io/java-time-at-simd-speed/card.png"><meta property="og:url" content="https://vecbricks.github.io/java-time-at-simd-speed/"><link rel="canonical" href="https://vecbricks.github.io/java-time-at-simd-speed/"><meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Source+Sans+3:wght@600;700&family=JetBrains+Mono:wght@400&display=swap"><style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5d6672;--accent:#6741d9;--rule:#e3ddd2;
+--code:#f1eee8;--fig:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171b;--fg:#e6e3dc;
+--muted:#a1a7b0;--accent:#b197fc;--rule:#2b2f36;--code:#1f2329;--fig:#ffffff}}
+:root[data-theme="dark"]{--bg:#15171b;--fg:#e6e3dc;--muted:#a1a7b0;--accent:#b197fc;
+--rule:#2b2f36;--code:#1f2329;--fig:#ffffff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Literata,Georgia,serif;
+font-size:18px;line-height:1.6}
+main{max-width:42rem;margin:0 auto;padding:2.5rem 16px 5rem}
+h1{font-family:"Source Sans 3",system-ui,sans-serif;font-size:2.1rem;line-height:1.15;
+text-wrap:balance;margin:0 0 1rem;letter-spacing:-.01em}
+h2{font-family:"Source Sans 3",system-ui,sans-serif;font-size:1.45rem;margin:2.6rem 0 .8rem;
+text-wrap:balance}
+h3{font-family:"Source Sans 3",system-ui,sans-serif;font-size:1.15rem;margin:1.8rem 0 .6rem}
+p{margin:0 0 1.1rem}
+hr{border:0;border-top:1px solid var(--rule);margin:2rem 0}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em;background:var(--code);
+padding:.08em .35em;border-radius:4px}
+pre{background:var(--code);padding:1rem;border-radius:8px;overflow-x:auto;font-size:.85rem;
+line-height:1.5}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:0 0 1.2rem;display:block;
+overflow-x:auto}
+th,td{border-bottom:1px solid var(--rule);padding:.4rem .5rem;text-align:left}
+td,th{font-variant-numeric:tabular-nums}
+blockquote{margin:1.6rem 0;padding:.9rem 1.2rem;background:var(--code);border:1px solid var(--rule);
+border-radius:8px}
+blockquote p:last-child,blockquote ol:last-child{margin-bottom:0}
+blockquote ol{margin:.2rem 0 0;padding-left:1.3rem}
+.fig{margin:1.6rem 0 1.6rem;background:var(--fig);border-radius:10px;padding:.6rem;
+border:1px solid var(--rule);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fig svg{width:100%;height:auto;display:block}
+.cap{color:var(--muted);font-size:.92rem;line-height:1.5;margin-bottom:1.6rem}
+a{color:var(--accent)}
+main{overflow-wrap:break-word}
+:not(pre)>code{overflow-wrap:anywhere}
+.summary,.box{border:1px solid var(--rule)!important;border-radius:12px}
+
+ .highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+ .highlight .err { border: 1px solid #F00 } /* Error */
+ .highlight .k { color: #007020; font-weight: bold } /* Keyword */
+ .highlight .o { color: #666 } /* Operator */
+ .highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+ .highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+ .highlight .cp { color: #007020 } /* Comment.Preproc */
+ .highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+ .highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+ .highlight .gd { color: #A00000 } /* Generic.Deleted */
+ .highlight .ge { font-style: italic } /* Generic.Emph */
+ .highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+ .highlight .gr { color: #F00 } /* Generic.Error */
+ .highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+ .highlight .gi { color: #00A000 } /* Generic.Inserted */
+ .highlight .go { color: #888 } /* Generic.Output */
+ .highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+ .highlight .gs { font-weight: bold } /* Generic.Strong */
+ .highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+ .highlight .gt { color: #04D } /* Generic.Traceback */
+ .highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+ .highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+ .highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+ .highlight .kp { color: #007020 } /* Keyword.Pseudo */
+ .highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+ .highlight .kt { color: #902000 } /* Keyword.Type */
+ .highlight .m { color: #40A070 } /* Literal.Number */
+ .highlight .s { color: #4070A0 } /* Literal.String */
+ .highlight .na { color: #4070A0 } /* Name.Attribute */
+ .highlight .nb { color: #007020 } /* Name.Builtin */
+ .highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+ .highlight .no { color: #60ADD5 } /* Name.Constant */
+ .highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+ .highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+ .highlight .ne { color: #007020 } /* Name.Exception */
+ .highlight .nf { color: #06287E } /* Name.Function */
+ .highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+ .highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+ .highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+ .highlight .nv { color: #BB60D5 } /* Name.Variable */
+ .highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+ .highlight .w { color: #BBB } /* Text.Whitespace */
+ .highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+ .highlight .mf { color: #40A070 } /* Literal.Number.Float */
+ .highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+ .highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+ .highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+ .highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+ .highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+ .highlight .sc { color: #4070A0 } /* Literal.String.Char */
+ .highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+ .highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+ .highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+ .highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+ .highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+ .highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+ .highlight .sx { color: #C65D09 } /* Literal.String.Other */
+ .highlight .sr { color: #235388 } /* Literal.String.Regex */
+ .highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+ .highlight .ss { color: #517918 } /* Literal.String.Symbol */
+ .highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+ .highlight .fm { color: #06287E } /* Name.Function.Magic */
+ .highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+ .highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+ .highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+ .highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+ .highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+:root[data-theme="dark"] .highlight .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .highlight .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .highlight .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .highlight .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .highlight .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .highlight .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .highlight .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .highlight .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .highlight .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .highlight .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .highlight .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .highlight .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .highlight .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .highlight .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .highlight .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .highlight .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .highlight .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .highlight .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .highlight .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .highlight .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .highlight .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .highlight .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .highlight .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .highlight .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .highlight .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .highlight .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .highlight .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .highlight .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .highlight .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .highlight .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .highlight .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .highlight .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .highlight .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .highlight .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .highlight .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .highlight .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .highlight .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .highlight .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .highlight .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .highlight .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .highlight .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .highlight .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .highlight .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .highlight .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .highlight .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .highlight .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .highlight .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .highlight .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .highlight .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .highlight .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .highlight .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .highlight .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .highlight .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .highlight .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .highlight .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .highlight .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .highlight .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .highlight .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .highlight .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .highlight .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .highlight .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .highlight .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .highlight .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .highlight .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .highlight .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .highlight .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .highlight .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .highlight .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .highlight .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .highlight .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .highlight .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .highlight .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .highlight .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .highlight .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .highlight .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .highlight .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .highlight .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .highlight .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .highlight .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .highlight .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .highlight .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .highlight .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .highlight .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .highlight .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .highlight .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .highlight .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .highlight .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .highlight .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .highlight .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .highlight .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .highlight .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .highlight .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .highlight .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .highlight .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .highlight .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .highlight .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .highlight .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .highlight .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .highlight .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .highlight .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .highlight .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .highlight .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .highlight .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .highlight .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .highlight .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .highlight .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .highlight .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .highlight .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .highlight .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .highlight .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .highlight .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .highlight .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .highlight .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .highlight .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .highlight .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .highlight .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .highlight .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .highlight .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .highlight .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .highlight .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .highlight .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .highlight .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .highlight .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .highlight .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .highlight .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .highlight .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .highlight .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .highlight .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .highlight .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .highlight .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .highlight .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .highlight .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .highlight .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .highlight .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .highlight .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .highlight .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .highlight .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .highlight .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .highlight .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .highlight .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .highlight .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .highlight .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .highlight .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .highlight .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .highlight .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .highlight .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .highlight .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .highlight .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .highlight .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .highlight .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .highlight .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .highlight .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .highlight .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .highlight .il { color: #AE81FF } /* Literal.Number.Integer.Long */}</style></head><body><main><h1>java.time at SIMD speed: the same answers, a whole vector at a time</h1>
+<p><strong>In short.</strong> Spark answers many questions about a timestamp by calling <code>java.time</code> once for each
+row. <a href="https://github.com/vecbricks/vechrono">vechrono</a> is <code>java.time</code> for arrays: the same names,
+the same answers to the nanosecond, and a whole vector of values at a time. Converting timestamps to
+local time takes 0.4 ns a value on a CPU with 512-bit vectors, 25 times less than the best plain
+loop.</p>
+<h2>What hour(ts) costs</h2>
+<p>Take a query that everybody has written:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">hour</span><span class="p">(</span><span class="n">ts</span><span class="p">),</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">hour</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
+</code></pre></div>
+
+<p>A timestamp in Spark is one long, the microseconds since 1970. To find its hour in your session's
+time zone, Spark asks Java. This is its code, shortened:</p>
+<div class="highlight"><pre><span></span><code><span class="n">microsToInstant</span><span class="p">(</span><span class="n">micros</span><span class="p">).</span><span class="n">atZone</span><span class="p">(</span><span class="n">zoneId</span><span class="p">).</span><span class="n">toLocalDateTime</span><span class="p">.</span><span class="n">getHour</span>
+</code></pre></div>
+
+<p>It is good code: short, clear and right, because <code>java.time</code> is right. It also goes through three
+objects to read one number, an <code>Instant</code>, a <code>ZonedDateTime</code> and a <code>LocalDateTime</code>. Then the next row
+comes, and it all happens again. For a billion rows, a billion times.</p>
+<p><code>minute</code>, <code>from_utc_timestamp</code> and a cast of a timestamp to a date take the same road. If your table
+has timestamps, you pay for it many times a day.</p>
+<h2>Your CPU can do eight at once</h2>
+<p>For twenty years CPUs have had instructions that do one thing to several numbers together. They are
+called SIMD: single instruction, multiple data. On a server with AVX-512, one addition adds eight
+longs. Say you want the New York time of eight events:</p>
+<figure class="fig"><svg role="img" aria-label="Eight UTC times become New York times: one after another with java.time, or all together with vechrono." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 536" >
+  <title id="t-one-or-eight">From UTC to New York time</title>
+  <desc id="d-one-or-eight">The UTC times of eight events become New York times: 08:14 is 03:14, 09:02 is 04:02, 11:37 is 06:37, 12:45 is 07:45, 14:05 is 09:05, 15:58 is 10:58, 17:20 is 12:20, 19:41 is 14:41. java.time converts them one after another, in eight calls. vechrono holds the eight side by side in one vector and converts them together.</desc>
+  <defs><marker id="arrow-one-or-eight" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect x="1" y="1" width="558" height="534" rx="16" fill="#fbfbfa" stroke="#d6d6d6" stroke-width="2"/>
+  <text x="24.0" y="46.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="24" font-weight="700" fill="#1d1d1f" text-anchor="start">From UTC to New York time</text>
+  <text x="24.0" y="76.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="16" font-weight="400" fill="#5a5a5a" text-anchor="start">Eight events of one winter day, 512-bit vectors.</text>
+  <text x="24.0" y="110.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#b5521d" text-anchor="start">java.time: one event at a time, eight times</text>
+  <rect x="24.0" y="126.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="56.0" y="150.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">08:14</text>
+  <path d="M96.0,144.0 L190.0,144.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+  <rect x="198.0" y="126.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="230.0" y="150.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">03:14</text>
+  <rect x="24.0" y="172.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="56.0" y="196.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">09:02</text>
+  <path d="M96.0,190.0 L190.0,190.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+  <rect x="198.0" y="172.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="230.0" y="196.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">04:02</text>
+  <rect x="24.0" y="218.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="56.0" y="242.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">11:37</text>
+  <path d="M96.0,236.0 L190.0,236.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+  <rect x="198.0" y="218.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="230.0" y="242.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">06:37</text>
+  <rect x="24.0" y="264.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="56.0" y="288.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">12:45</text>
+  <path d="M96.0,282.0 L190.0,282.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+  <rect x="198.0" y="264.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="230.0" y="288.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">07:45</text>
+  <rect x="294.0" y="126.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="326.0" y="150.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">14:05</text>
+  <path d="M366.0,144.0 L460.0,144.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+  <rect x="468.0" y="126.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="500.0" y="150.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">09:05</text>
+  <rect x="294.0" y="172.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="326.0" y="196.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">15:58</text>
+  <path d="M366.0,190.0 L460.0,190.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+  <rect x="468.0" y="172.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="500.0" y="196.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">10:58</text>
+  <rect x="294.0" y="218.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="326.0" y="242.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">17:20</text>
+  <path d="M366.0,236.0 L460.0,236.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+  <rect x="468.0" y="218.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="500.0" y="242.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">12:20</text>
+  <rect x="294.0" y="264.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="326.0" y="288.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">19:41</text>
+  <path d="M366.0,282.0 L460.0,282.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+  <rect x="468.0" y="264.0" width="64.0" height="36.0" rx="8" fill="none" stroke="#e08a2e" stroke-width="2"/>
+  <text x="500.0" y="288.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">14:41</text>
+  <text x="24.0" y="340.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#2f63b3" text-anchor="start">vechrono: all eight at once</text>
+  <text x="24.0" y="368.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="400" fill="#5a5a5a" text-anchor="start">UTC</text>
+  <rect x="24.0" y="376.0" width="512.0" height="42.0" rx="8" fill="none" stroke="#4a7fd0" stroke-width="2"/>
+  <text x="56.0" y="403.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">08:14</text>
+  <text x="120.0" y="403.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">09:02</text>
+  <path d="M88.0,376 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="184.0" y="403.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">11:37</text>
+  <path d="M152.0,376 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="248.0" y="403.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">12:45</text>
+  <path d="M216.0,376 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="312.0" y="403.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">14:05</text>
+  <path d="M280.0,376 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="376.0" y="403.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">15:58</text>
+  <path d="M344.0,376 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="440.0" y="403.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">17:20</text>
+  <path d="M408.0,376 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="504.0" y="403.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">19:41</text>
+  <path d="M472.0,376 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="24.0" y="462.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="400" fill="#5a5a5a" text-anchor="start">New York</text>
+  <rect x="24.0" y="470.0" width="512.0" height="42.0" rx="8" fill="none" stroke="#4a7fd0" stroke-width="2"/>
+  <text x="56.0" y="497.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">03:14</text>
+  <text x="120.0" y="497.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">04:02</text>
+  <path d="M88.0,470 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="184.0" y="497.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">06:37</text>
+  <path d="M152.0,470 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="248.0" y="497.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">07:45</text>
+  <path d="M216.0,470 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="312.0" y="497.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">09:05</text>
+  <path d="M280.0,470 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="376.0" y="497.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">10:58</text>
+  <path d="M344.0,470 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="440.0" y="497.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">12:20</text>
+  <path d="M408.0,470 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <text x="504.0" y="497.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">14:41</text>
+  <path d="M472.0,470 v42" stroke="#4a7fd0" stroke-width="1.5"/>
+  <path d="M280.0,423.0 L280.0,464.0" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrow-one-or-eight)"/>
+</svg>
+</figure>
+<p>Engines written in C++ are built on this. Java can do it too now, with the
+<a href="https://openjdk.org/jeps/508">Vector API</a>. What was missing is a date library that uses it.
+<code>java.time</code> was designed for one value: each method takes one object and returns one object, and no
+compiler turns that into vector code for you.</p>
+<h2>The same code, for an array</h2>
+<p>This is <code>java.time</code>, for one value:</p>
+<div class="highlight"><pre><span></span><code><span class="n">LocalDateTime</span><span class="w"> </span><span class="n">local</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocalDateTime</span><span class="p">.</span><span class="na">ofInstant</span><span class="p">(</span><span class="n">instant</span><span class="p">,</span><span class="w"> </span><span class="n">zone</span><span class="p">);</span>
+<span class="n">Instant</span><span class="w"> </span><span class="n">back</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">local</span><span class="p">.</span><span class="na">atZone</span><span class="p">(</span><span class="n">zone</span><span class="p">).</span><span class="na">toInstant</span><span class="p">();</span>
+</code></pre></div>
+
+<p>And this is vechrono, for an array:</p>
+<div class="highlight"><pre><span></span><code><span class="n">LocalDateTimeVector</span><span class="w"> </span><span class="n">local</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocalDateTimeVector</span><span class="p">.</span><span class="na">ofInstant</span><span class="p">(</span><span class="n">instants</span><span class="p">,</span><span class="w"> </span><span class="n">zone</span><span class="p">);</span>
+<span class="n">InstantVector</span><span class="w"> </span><span class="n">back</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">local</span><span class="p">.</span><span class="na">atZone</span><span class="p">(</span><span class="n">zone</span><span class="p">).</span><span class="na">toInstant</span><span class="p">();</span>
+</code></pre></div>
+
+<p>If you can read the first, you can read the second. That is on purpose. The names, the meaning and
+even the exceptions are those of <code>java.time</code>, so you can move a loop over line by line.</p>
+<p>The instants come from two arrays of longs, the seconds since 1970 and the nanoseconds within the
+second:</p>
+<div class="highlight"><pre><span></span><code><span class="n">InstantVector</span><span class="w"> </span><span class="n">instants</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InstantVector</span><span class="p">.</span><span class="na">ofEpochSecond</span><span class="p">(</span><span class="n">second</span><span class="p">,</span><span class="w"> </span><span class="n">nano</span><span class="p">);</span>
+</code></pre></div>
+
+<p>If you have Spark's microseconds, split them first, in a loop over the rows:</p>
+<div class="highlight"><pre><span></span><code><span class="n">second</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">floorDiv</span><span class="p">(</span><span class="n">micros</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="mi">1_000_000L</span><span class="p">);</span>
+<span class="n">nano</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">floorMod</span><span class="p">(</span><span class="n">micros</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="mi">1_000_000L</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1_000L</span><span class="p">;</span>
+</code></pre></div>
+
+<p>The times below start from an <code>InstantVector</code> that is already made. They include neither this step
+nor <code>ofEpochSecond</code>.</p>
+<h2>What you get</h2>
+<p><strong>Speed.</strong> On an array of 4096 timestamps from one year:</p>
+<figure class="fig"><svg role="img" aria-label="From an instant to local time: java.time takes 40 ns a value, the best plain loop 10 ns, vechrono 0.4 ns." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 392" >
+  <title id="t-speed">From an instant to local time</title>
+  <desc id="d-speed">java.time, over objects: 40 ns; the best plain loop, over longs: 10 ns; vechrono: 0.41 ns.</desc>
+  <defs><marker id="arrow-speed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect x="1" y="1" width="558" height="390" rx="16" fill="#fbfbfa" stroke="#d6d6d6" stroke-width="2"/>
+  <text x="24.0" y="46.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="24" font-weight="700" fill="#1d1d1f" text-anchor="start">From an instant to local time</text>
+  <text x="24.0" y="76.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="16" font-weight="400" fill="#5a5a5a" text-anchor="start">Nanoseconds a value, less is better. 4096 timestamps of</text>
+  <text x="24.0" y="98.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="16" font-weight="400" fill="#5a5a5a" text-anchor="start">one year, 512-bit vectors.</text>
+  <text x="24.0" y="132.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">java.time, over objects</text>
+  <rect x="24.0" y="144.0" width="422.0" height="24.0" rx="4" fill="#e08a2e" stroke="#e08a2e" stroke-width="0"/>
+  <text x="456.0" y="162.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">40 ns</text>
+  <text x="24.0" y="202.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">the best plain loop, over longs</text>
+  <rect x="24.0" y="214.0" width="109.9" height="24.0" rx="4" fill="#5a5a5a" stroke="#5a5a5a" stroke-width="0"/>
+  <text x="143.9" y="232.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">10 ns</text>
+  <text x="24.0" y="272.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">vechrono</text>
+  <rect x="24.0" y="284.0" width="4.4" height="24.0" rx="2.192152511599758" fill="#4a7fd0" stroke="#4a7fd0" stroke-width="0"/>
+  <text x="38.4" y="302.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d1d1f" text-anchor="start">0.41 ns</text>
+  <text x="24.0" y="346.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="400" fill="#5a5a5a" text-anchor="start">America/New_York, one thread, AMD EPYC 9V74 80-Core</text>
+  <text x="24.0" y="366.0" font-family="Inter, &#x27;IBM Plex Sans&#x27;, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, sans-serif" font-size="15" font-weight="400" fill="#5a5a5a" text-anchor="start">Processor.</text>
+</svg>
+</figure>
+<p>The gain can be above eight, even with eight longs in a vector: the plain loop searches for the
+zone's offset again for each row. vechrono finds the clock changes in the array's range once, so no
+row has to search.</p>
+<p><strong>No garbage.</strong> The loop over <code>java.time</code> makes 92 bytes of objects for each value. vechrono
+writes into arrays that you can use again, so there is nothing to collect.</p>
+<p><strong>The same answers.</strong> Fast date code is easy to write if it may be wrong twice a year. vechrono's
+promise is that each row equals what <code>java.time</code> returns on your JVM, to the nanosecond, in every
+time zone the JDK has. I do not ask you to trust that: a job compares the two every night. It checks
+the conversions underneath around every clock change of about 600 time zones, and the array types
+you see here on random values.</p>
+<p><strong>Nothing to tune.</strong> You give it an array and a time zone. How to go through it fastest is its
+problem.</p>
+<h2>When it helps less</h2>
+<p>Timings of a loop are not timings of a query. A query gains as much as it spends in date functions,
+and reading the data may cost more. Beyond that:</p>
+<ul>
+<li><strong>Short arrays</strong> gain less, since each call has some work to do first: 4.6 times at 64 values.</li>
+<li><strong>Timestamps spread over many years</strong> gain less, since the clocks change twice in most of them.
+  Over ten years, the way to local time is still 6.5 times faster than the best plain loop. The
+  way back is about 1.8 times faster than <code>java.time</code> there, and a good plain loop is a
+  little faster than vechrono.</li>
+<li><strong>A date far away</strong>, such as 9999-12-31 for "no date", can undo the gain. If an array holds one
+  outside 1900 to 2100 beside your usual dates, vechrono searches for each row too. Then it is a
+  little slower than the plain loop, and a third slower on an older CPU, an EPYC 7763.</li>
+<li><strong>Older or smaller CPUs</strong> have narrower vectors. With two longs in a vector it is 10 times. I
+  measured that on the same CPU, limited to 128-bit vectors, so a real smaller CPU may differ.</li>
+<li><strong>Not all of <code>java.time</code> is there.</strong> 0.1.0 has instants, local and zoned date-times, the
+  conversions between them, and adding seconds and nanoseconds. <strong>It has no <code>getHour</code> yet.</strong> So it
+  does the first part of <code>hour(ts)</code>, finding the local time, and leaves the last step to you.
+  Months, truncation and formatting are not in it either.</li>
+</ul>
+<p>It needs JDK 25 with <code>--add-modules jdk.incubator.vector</code>, as the Vector API is still incubating.</p>
+<h2>What this means for Spark</h2>
+<p>Apache Spark does not use vechrono, and adding the jar to your cluster will not make <code>hour(ts)</code>
+faster. I wrote it for <a href="https://github.com/vecbricks/varka">Varka</a>, my fork of Spark that compiles
+SQL expressions to vector code. Varka's functions for timestamps with a time zone come next. I
+build and test each idea here first, against <code>java.time</code>, and then bring it to the engine.</p>
+<p>But vechrono knows nothing about Spark or Varka. If your own Java or Scala code loops over
+timestamps, in a data source, a batch function or a service, you can use it today:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;dependency&gt;</span>
+<span class="w">  </span><span class="nt">&lt;groupId&gt;</span>io.github.vecbricks<span class="nt">&lt;/groupId&gt;</span>
+<span class="w">  </span><span class="nt">&lt;artifactId&gt;</span>vechrono<span class="nt">&lt;/artifactId&gt;</span>
+<span class="w">  </span><span class="nt">&lt;version&gt;</span>0.1.0<span class="nt">&lt;/version&gt;</span>
+<span class="nt">&lt;/dependency&gt;</span>
+</code></pre></div>
+
+<p>If you find a row that differs from <code>java.time</code>, that is a bug, and I would like to
+<a href="https://github.com/vecbricks/vechrono/issues">hear about it</a>.</p>
+<h2>How these were measured</h2>
+<p>One thread of an AMD EPYC 9V74 in a GitHub runner, OpenJDK 25.0.5, the zone America/New_York, 4096
+values a call where nothing else is said. vechrono writes into a result that is there. The loop over
+<code>java.time</code> runs over an array of <code>Instant</code> and makes the <code>LocalDateTime</code> objects. The best plain
+loop is the faster of two over arrays of longs: one asks
+<code>rules.getOffset(Instant.ofEpochSecond(second))</code> for each row, the other searches the zone's changes
+in an array. The files, with an EPYC 7763 beside it, are in
+<a href="https://github.com/vecbricks/vechrono/tree/main/bench/results">bench/results</a>.</p></main></body></html>

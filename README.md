@@ -87,4 +87,11 @@ The third vfdlibm post, from the same script (it refuses to build while a note f
       --og-image https://vecbricks.github.io/same-machine-code-two-speeds/card.png \
       --card --card-figure frame-sweep
 
+The vechrono post, from vfdlibm's script and vechrono's checkout:
+
+    docs/blog/page.py --source <vechrono>/docs/blog/2027-01-java-time-at-simd-speed.md \
+      --out <this repo>/java-time-at-simd-speed \
+      --og-image https://vecbricks.github.io/java-time-at-simd-speed/card.png \
+      --card --card-figure speed
+
 (then, for each, `card.png` from `card.html` by chromium, as that script's docstring says).

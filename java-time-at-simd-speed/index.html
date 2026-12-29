@@ -391,13 +391,12 @@ second:</p>
 <div class="highlight"><pre><span></span><code><span class="n">InstantVector</span><span class="w"> </span><span class="n">instants</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InstantVector</span><span class="p">.</span><span class="na">ofEpochSecond</span><span class="p">(</span><span class="n">second</span><span class="p">,</span><span class="w"> </span><span class="n">nano</span><span class="p">);</span>
 </code></pre></div>
 
-<p>If you have Spark's microseconds, split them first, in a loop over the rows:</p>
-<div class="highlight"><pre><span></span><code><span class="n">second</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">floorDiv</span><span class="p">(</span><span class="n">micros</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="mi">1_000_000L</span><span class="p">);</span>
-<span class="n">nano</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">floorMod</span><span class="p">(</span><span class="n">micros</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="mi">1_000_000L</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1_000L</span><span class="p">;</span>
+<p>If you have Spark's microseconds, vechrono reads them as they are:</p>
+<div class="highlight"><pre><span></span><code><span class="n">InstantVector</span><span class="w"> </span><span class="n">instants</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InstantVector</span><span class="p">.</span><span class="na">ofEpochMicros</span><span class="p">(</span><span class="n">micros</span><span class="p">);</span>
 </code></pre></div>
 
-<p>The times below start from an <code>InstantVector</code> that is already made. They include neither this step
-nor <code>ofEpochSecond</code>.</p>
+<p>The times below start from an <code>InstantVector</code> that is already made. They include neither
+<code>ofEpochSecond</code> nor <code>ofEpochMicros</code>.</p>
 <h2>What you get</h2>
 <p><strong>Speed.</strong> On an array of 4096 timestamps from one year:</p>
 <figure class="fig"><svg role="img" aria-label="From an instant to local time: java.time takes 40 ns a value, the best plain loop 10 ns, vechrono 0.4 ns." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 392" >
@@ -442,17 +441,19 @@ and reading the data may cost more. Beyond that:</p>
   Over ten years, the way to local time is still 6 times faster than the best plain loop. The
   way back is about 1.8 times faster than <code>java.time</code> there, and a good plain loop is a
   little faster than vechrono.</li>
-<li><strong>A date far away</strong>, such as 9999-12-31 for "no date", can undo the gain. If an array holds one
-  outside 1900 to 2100 beside your usual dates, vechrono searches for each row too. Then it is a
-  little slower than the plain loop, and 1.6 times slower on an older CPU, an EPYC 7763.</li>
+<li><strong>A date far away</strong>, such as 9999-12-31 for "no date", costs some time. On the way to local
+  time, 4096 values with one such date take 1.4 ns a value in place of 0.66, which is still 13 times
+  faster than the plain loop. On the way back, vechrono then searches for each row.</li>
 <li><strong>Older or smaller CPUs</strong> have narrower vectors. With two longs in a vector it is 13 times. I
   measured that on the same CPU, limited to 128-bit vectors, so a real smaller CPU may differ.</li>
 <li><strong>JVM starts differ.</strong> The three times in the figure are medians over 12 to 22 starts. In 7 of 22, vechrono
   took 0.55 to 1.03 ns instead of about 0.42. The comparisons in this list rest on fewer starts.</li>
-<li><strong>Not all of <code>java.time</code> is there.</strong> 0.1.0 has instants, local and zoned date-times, the
-  conversions between them, and adding seconds and nanoseconds. <strong>It has no <code>getHour</code> yet.</strong> So it
-  does the first part of <code>hour(ts)</code>, finding the local time, and leaves the last step to you.
-  Months, truncation and formatting are not in it either.</li>
+<li><strong>Not all of <code>java.time</code> is there.</strong> 0.2.0 has instants, local and zoned date-times, the
+  conversions between them, adding seconds and nanoseconds, the fields such as <code>getHour</code>, and
+  <code>truncatedTo</code>. So it does all of <code>hour(ts)</code>: <code>instants.atZone(zone).getHour()</code>. For the hour
+  and the year, on three CPUs, that is 2.4 to 25 times as fast as <code>java.time</code>, and 1.8 to 8.3 times as fast as the
+  best plain loop. Over two centuries the gain is smaller. No CPU without AVX-512 was measured for
+  this. Adding months or days, and formatting, are not there.</li>
 </ul>
 <p>It needs JDK 25 with <code>--add-modules jdk.incubator.vector</code>, as the Vector API is still incubating.</p>
 <h2>What this means for Spark</h2>
@@ -465,7 +466,7 @@ timestamps, in a data source, a batch function or a service, you can use it toda
 <div class="highlight"><pre><span></span><code><span class="nt">&lt;dependency&gt;</span>
 <span class="w">  </span><span class="nt">&lt;groupId&gt;</span>io.github.vecbricks<span class="nt">&lt;/groupId&gt;</span>
 <span class="w">  </span><span class="nt">&lt;artifactId&gt;</span>vechrono<span class="nt">&lt;/artifactId&gt;</span>
-<span class="w">  </span><span class="nt">&lt;version&gt;</span>0.1.0<span class="nt">&lt;/version&gt;</span>
+<span class="w">  </span><span class="nt">&lt;version&gt;</span>0.2.0<span class="nt">&lt;/version&gt;</span>
 <span class="nt">&lt;/dependency&gt;</span>
 </code></pre></div>
 

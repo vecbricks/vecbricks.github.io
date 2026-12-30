@@ -67,6 +67,10 @@ what the repository says.
       --out <this repo>/one-engine-every-number \
       --og-image https://vecbricks.github.io/one-engine-every-number/card.png
 
+    dev/varka_post_page.py sql/varka/plans/m10/POST_PROVED_RULE.md \
+      --out <this repo>/the-proof-was-right \
+      --og-image https://vecbricks.github.io/the-proof-was-right/card.png
+
 The post on vfdlibm 0.3.0 is built the same way from the vfdlibm repository, by its own
 `docs/blog/page.py` (adapted from `dev/varka_post_page.py`):
 

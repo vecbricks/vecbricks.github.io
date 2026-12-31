@@ -122,7 +122,8 @@ back to Spark's own code.</p>
 <!-- Twenty: facts.txt, "America/Los_Angeles 2016 to 2025, in no order, batches of 10000 rows ... at most 20 changes"; the benchmark's ten years, 2020 to 2029, also hold 20 by zoneinfo. Eight: row 685. -->
 
 <p>Sorted data does not have this problem. If the ten years are stored in time order, a batch of this
-size meets at most one change.</p>
+size meets at most one change. Varka does not need to know that the data is sorted. It looks only at
+the smallest and largest timestamp of each batch.</p>
 <!-- facts.txt, "2016 to 2025, in time order, batches of 10000 rows: 20 of 1000 span a change, at most 1 changes". Not timed: no benchmark section has ten years in time order. -->
 
 <p>For the rest there is a table. It cuts the time from 1900 to 2100 into slices of about six days, so
@@ -292,4 +293,4 @@ Spark's own row-by-row code in the same build, with Varka switched off, not a st
 <p>Not every server has vectors of that length. Those of an AMD EPYC 7763, where <code>hour(ts)</code> in figure 2
 ran, hold four timestamps and not eight. There <code>dayofweek(ts)</code> over a year goes from 116.6
 nanoseconds a row to 10.5.</p>
-<!-- 116.6 and 10.5: sql/core/benchmarks/VarkaTimestampFieldsBaselineBenchmark-jdk25-runner-epyc7763-results.txt, section "TIMESTAMP dayofweek(ts), America/Los_Angeles, a year in no order, no nulls", Per Row(ns); run 52710577989, commit efd88fc39ad. --></main></body></html>
+<!-- 116.6 and 10.5: sql/varka/plans/m9/results/VARKA-869-fields-epyc7763-results.txt, section "TIMESTAMP dayofweek(ts), America/Los_Angeles, a year in no order, no nulls", Per Row(ns); run 52710577989, commit efd88fc39ad. --></main></body></html>

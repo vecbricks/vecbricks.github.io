@@ -26,6 +26,14 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1.2rem;color
 <h1>Varka Notes</h1>
 <p class="sub">Vectorising Apache Spark's expressions inside the JVM.</p>
 
+<a class="post" href="the-hour-depends-on-where-you-ask/">
+  <span class="date">31 December 2026</span>
+  <h2>The hour of a timestamp depends on where you ask</h2>
+  <p><code>hour(ts)</code> needs the time zone's offset for every row, and Spark looks it up for every
+  row. Varka looks up the clock changes once for a batch, and answers 11 times as fast on an AVX-512
+  server. How that works, the hours that never happen or happen twice, and what still runs in
+  Spark's own code.</p>
+</a>
 <a class="post" href="the-proof-was-right/">
   <span class="date">30 December 2026</span>
   <h2>The proof was right, and the answer was wrong</h2>

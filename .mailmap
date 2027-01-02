@@ -1,0 +1,3 @@
+# Names for commits whose author is not a person's. git log, git blame and git shortlog read this
+# file (see gitmailmap(5)); it changes no commit.
+Max Gekk <max.gekk@gmail.com> t <t@example.com>

@@ -368,7 +368,8 @@ takes Spark 75.5 nanoseconds a row and Varka 9.8.</p>
 <!-- 75.5 and 9.8: sql/varka/plans/m9/results/VARKA-676-nanos-fields-epyc7763-128bit-first-results.txt, section "TIMESTAMP_NTZ(9) extract(HOUR FROM nt), a year in no order, no nulls", Per Row(ns); the smaller speedup of two runs, here the first. -->
 
 <p>Against a Spark that you can download, I have timed only six digits so far. The hour of a
-<code>TIMESTAMP</code> in Los Angeles takes Spark 4.3.0 72.8 nanoseconds a row, and Varka 3.9. Each side reads
-the cache that suits it, and the rows are not those above, so these two compare only with each
-other.</p>
-<!-- sql/varka/bench/benchmarks/TimestampSurface-spark-4.3.0-jdk25-zen3-epyc7763-results.txt and TimestampSurface-varka-jdk25-zen3-epyc7763-results.txt, section "hour(ts) over 100000000 rows", not its executor time, row "projection, columnar consumer", Per Row(ns). --></main></body></html>
+<code>TIMESTAMP</code> in Los Angeles takes Spark 4.3.0 72.8 nanoseconds a row, and Varka 3.9. About 0.6 of
+that 3.9 is the fixed cost of running a query, which Spark has too, and not work on the rows. Each
+side reads the cache that suits it, and the rows are not those above, so these two compare only with
+each other.</p>
+<!-- sql/varka/bench/benchmarks/TimestampSurface-spark-4.3.0-jdk25-zen3-epyc7763-results.txt and TimestampSurface-varka-jdk25-zen3-epyc7763-results.txt, section "hour(ts) over 100000000 rows", row "projection, columnar consumer", Per Row(ns). The fixed cost: the same row of the section "executor time" reads 3.3 for Varka. --></main></body></html>

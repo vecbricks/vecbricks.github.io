@@ -75,6 +75,10 @@ what the repository says.
       --out <this repo>/the-hour-depends-on-where-you-ask \
       --og-image https://vecbricks.github.io/the-hour-depends-on-where-you-ask/card.png
 
+    dev/varka_post_page.py sql/varka/plans/m9/POST_TIMESTAMP_NANOS.md \
+      --out <this repo>/three-more-digits-two-numbers \
+      --og-image https://vecbricks.github.io/three-more-digits-two-numbers/card.png
+
 The post on vfdlibm 0.3.0 is built the same way from the vfdlibm repository, by its own
 `docs/blog/page.py` (adapted from `dev/varka_post_page.py`):
 
